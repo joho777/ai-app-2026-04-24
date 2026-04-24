@@ -1,0 +1,2159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>GPT-5.5 PromptLab — Depth, Cost, and Safety Simulator</title>
+  <style>
+    /*
+      GPT-5.5 PromptLab
+      Single-file interactive demo inspired by the "GPT-5.5" launch chatter.
+
+      Design goals:
+      - Dark base (#0a0e17)
+      - Vibrant accents + gradients
+      - Glass cards
+      - Responsive
+      - Lots of interaction
+
+      Note:
+      This is an educational simulator, not an actual model.
+    */
+
+    :root{
+      --bg:#0a0e17;
+      --bg2:#060912;
+      --card:rgba(255,255,255,.06);
+      --card2:rgba(255,255,255,.09);
+      --stroke:rgba(255,255,255,.14);
+      --stroke2:rgba(255,255,255,.10);
+      --text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.68);
+      --muted2:rgba(255,255,255,.52);
+      --shadow: 0 18px 50px rgba(0,0,0,.55);
+      --shadow2: 0 10px 28px rgba(0,0,0,.45);
+
+      --a:#7c3aed; /* violet */
+      --b:#22d3ee; /* cyan */
+      --c:#fb7185; /* rose */
+      --d:#f59e0b; /* amber */
+      --g1: linear-gradient(135deg, rgba(124,58,237,.95), rgba(34,211,238,.85));
+      --g2: linear-gradient(135deg, rgba(251,113,133,.9), rgba(245,158,11,.78));
+      --g3: radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,.22), transparent 55%),
+            radial-gradient(800px 500px at 90% 15%, rgba(34,211,238,.18), transparent 55%),
+            radial-gradient(900px 600px at 70% 85%, rgba(251,113,133,.14), transparent 60%),
+            radial-gradient(900px 700px at 20% 80%, rgba(245,158,11,.12), transparent 60%);
+
+      --ok:#34d399;
+      --warn:#fbbf24;
+      --bad:#fb7185;
+
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+
+      --r: 18px;
+      --r2: 14px;
+      --pad: 14px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background: var(--g3), linear-gradient(180deg, var(--bg), var(--bg2));
+      color:var(--text);
+      overflow-x:hidden;
+    }
+
+    a{color:inherit}
+
+    .wrap{
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+    }
+
+    .top{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom: 18px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      min-width: 260px;
+    }
+
+    .logo{
+      width:44px;height:44px;border-radius:14px;
+      background: var(--g1);
+      box-shadow: 0 10px 25px rgba(124,58,237,.25);
+      position:relative;
+      overflow:hidden;
+    }
+    .logo::after{
+      content:"";
+      position:absolute; inset:-60% -40%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), transparent 55%);
+      transform: rotate(18deg);
+      opacity:.7;
+    }
+
+    h1{margin:0;font-size:20px;letter-spacing:.2px}
+    .sub{margin:4px 0 0; color: var(--muted); font-size:13px; line-height:1.3}
+
+    .pillrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+    .pill{
+      padding:8px 10px;
+      border:1px solid var(--stroke2);
+      background: rgba(255,255,255,.04);
+      border-radius:999px;
+      font-size:12px;
+      color:var(--muted);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow2);
+      display:flex;align-items:center;gap:8px;
+    }
+    .pill b{color:var(--text);font-weight:600}
+
+    .grid{
+      display:grid;
+      grid-template-columns: 420px 1fr;
+      gap: 14px;
+      align-items:start;
+    }
+
+    @media (max-width: 980px){
+      .grid{grid-template-columns: 1fr;}
+      .pillrow{justify-content:flex-start}
+      .brand{min-width:auto}
+    }
+
+    .card{
+      border:1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.04));
+      border-radius: var(--r);
+      padding: var(--pad);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .card .shine{
+      content:"";
+      position:absolute; inset:-2px;
+      pointer-events:none;
+      background:
+        radial-gradient(800px 200px at 30% 0%, rgba(124,58,237,.16), transparent 60%),
+        radial-gradient(600px 200px at 80% 0%, rgba(34,211,238,.14), transparent 60%),
+        radial-gradient(600px 220px at 70% 100%, rgba(251,113,133,.10), transparent 60%);
+      mix-blend-mode: screen;
+      opacity:.9;
+    }
+
+    .sectionTitle{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      margin: 0 0 10px;
+    }
+    .sectionTitle h2{margin:0;font-size:14px;letter-spacing:.3px}
+    .sectionTitle .hint{font-size:12px;color:var(--muted)}
+
+    .row{display:flex; gap: 10px; flex-wrap:wrap}
+
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      width: 100%;
+    }
+
+    label{
+      font-size:12px;
+      color:var(--muted);
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:baseline;
+    }
+    .labelRight{color:var(--muted2); font-variant-numeric: tabular-nums}
+
+    textarea, input[type="text"], select{
+      width:100%;
+      background: rgba(0,0,0,.25);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius: 14px;
+      color:var(--text);
+      padding: 10px 12px;
+      outline:none;
+      font-size:13px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    textarea{min-height: 120px; resize: vertical; font-family:var(--sans); line-height:1.45}
+
+    .controls{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 540px){
+      .controls{grid-template-columns: 1fr;}
+    }
+
+    .slider{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      width: 100%;
+    }
+
+    input[type="range"]{
+      width:100%;
+      accent-color: var(--b);
+    }
+
+    .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin-top: 10px}
+
+    button{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      padding: 10px 12px;
+      border-radius: 14px;
+      cursor:pointer;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+      font-size:13px;
+    }
+    button:hover{background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.18)}
+    button:active{transform: translateY(1px)}
+
+    .primary{
+      background: linear-gradient(135deg, rgba(124,58,237,.9), rgba(34,211,238,.76));
+      border-color: rgba(124,58,237,.35);
+      box-shadow: 0 12px 30px rgba(124,58,237,.18);
+    }
+    .primary:hover{filter: brightness(1.05)}
+
+    .danger{
+      background: linear-gradient(135deg, rgba(251,113,133,.86), rgba(245,158,11,.68));
+      border-color: rgba(251,113,133,.3);
+    }
+
+    .ghost{background: rgba(0,0,0,.18)}
+
+    .tiny{
+      padding: 8px 10px;
+      font-size: 12px;
+      border-radius: 12px;
+    }
+
+    .tabs{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-bottom: 10px;
+    }
+    .tab{
+      padding: 8px 10px;
+      font-size:12px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+      color: var(--muted);
+      cursor:pointer;
+      user-select:none;
+    }
+    .tab[aria-selected="true"]{
+      background: rgba(34,211,238,.14);
+      border-color: rgba(34,211,238,.32);
+      color: var(--text);
+    }
+
+    .panel{display:none}
+    .panel.active{display:block}
+
+    .outputGrid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 14px;
+      align-items:start;
+    }
+    @media (max-width: 980px){
+      .outputGrid{grid-template-columns: 1fr;}
+    }
+
+    .outArea{
+      background: rgba(0,0,0,.25);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius: 16px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      min-height: 250px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .outHeader{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-bottom: 10px;
+    }
+    .badge{
+      font-size:12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.12);
+      color: var(--muted);
+      background: rgba(255,255,255,.04);
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+    }
+
+    .dot{width:9px;height:9px;border-radius:99px;background:var(--muted2)}
+    .dot.ok{background:var(--ok)}
+    .dot.warn{background:var(--warn)}
+    .dot.bad{background:var(--bad)}
+
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 420px){
+      .kpis{grid-template-columns:1fr}
+    }
+
+    .kpi{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      border-radius: 16px;
+      padding: 10px 12px;
+      overflow:hidden;
+      position:relative;
+    }
+    .kpi .t{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+    .kpi .v{margin-top:6px;font-size:18px;font-weight:700;letter-spacing:.2px; font-variant-numeric: tabular-nums}
+    .kpi .s{margin-top:4px;font-size:12px;color:var(--muted2); line-height:1.35}
+    .kpi .bar{
+      margin-top:10px;
+      height:8px;
+      border-radius:99px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      overflow:hidden;
+    }
+    .kpi .fill{height:100%; width: 40%; background: var(--g1)}
+
+    .mini{
+      font-family: var(--mono);
+      font-size: 12px;
+      color: rgba(255,255,255,.86);
+    }
+
+    .divider{height:1px;background:rgba(255,255,255,.08);margin:12px 0}
+
+    .callout{
+      border:1px dashed rgba(34,211,238,.34);
+      background: rgba(34,211,238,.06);
+      border-radius: 16px;
+      padding: 10px 12px;
+      color: rgba(255,255,255,.85);
+      font-size: 12.5px;
+      line-height:1.45;
+    }
+
+    .riskList{display:flex;flex-direction:column;gap:8px}
+    .riskItem{
+      display:flex; gap:10px; align-items:flex-start;
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: 16px;
+      padding: 10px 12px;
+      background: rgba(255,255,255,.03);
+    }
+    .riskItem .sev{width: 74px; font-size:12px; color: var(--muted)}
+    .riskItem .sev b{color:var(--text)}
+    .riskItem .msg{flex:1; font-size:12.5px; color: rgba(255,255,255,.86); line-height:1.35}
+
+    .sevBar{
+      height:8px; border-radius:99px; overflow:hidden;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      margin-top:6px;
+    }
+    .sevFill{height:100%; width: 50%; background: var(--g2)}
+
+    .footer{
+      margin-top: 14px;
+      color: var(--muted2);
+      font-size: 12px;
+      line-height:1.35;
+    }
+
+    .kbd{
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.25);
+      color: rgba(255,255,255,.86);
+    }
+
+    .toastWrap{
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 50;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      pointer-events:none;
+    }
+    .toast{
+      pointer-events:auto;
+      width: min(420px, calc(100vw - 28px));
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 16px;
+      background: rgba(10,14,23,.72);
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      padding: 10px 12px;
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      animation: in .18s ease-out;
+    }
+    @keyframes in{from{transform: translateY(8px); opacity:0} to{transform: translateY(0); opacity:1}}
+    .toast .t{font-size:12px;color:var(--muted)}
+    .toast .m{font-size:13px;margin-top:3px;line-height:1.35}
+    .toast .x{margin-left:auto}
+
+    .modalBack{
+      position: fixed; inset:0;
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(6px);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index: 60;
+      padding: 18px;
+    }
+    .modalBack.open{display:flex}
+    .modal{
+      width: min(980px, 100%);
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+    .modal .topbar{
+      display:flex; align-items:center; justify-content:space-between;
+      padding: 12px 12px;
+      border-bottom:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+    }
+    .modal h3{margin:0;font-size:14px}
+    .modal .body{padding: 12px}
+
+    .compareGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 820px){
+      .compareGrid{grid-template-columns:1fr}
+    }
+
+    .codebox{
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.25);
+      padding: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height:1.45;
+      overflow:auto;
+      max-height: 340px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .legend{
+      display:flex; gap:10px; flex-wrap:wrap;
+      align-items:center;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .chip{
+      border-radius: 999px;
+      padding: 6px 10px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    .spark{
+      width: 10px; height: 10px; border-radius: 99px;
+      background: var(--g1);
+    }
+
+    .smallGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 540px){
+      .smallGrid{grid-template-columns:1fr}
+    }
+
+    .toggle{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      border-radius: 16px;
+      padding: 10px 12px;
+    }
+
+    .switch{
+      width: 44px; height: 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(0,0,0,.28);
+      position: relative;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .switch::after{
+      content:"";
+      position:absolute;
+      top: 3px; left: 3px;
+      width: 20px; height: 20px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.78);
+      transition: transform .16s ease, background .16s ease;
+      box-shadow: 0 6px 16px rgba(0,0,0,.45);
+    }
+    .switch.on{
+      background: rgba(34,211,238,.18);
+      border-color: rgba(34,211,238,.35);
+    }
+    .switch.on::after{
+      transform: translateX(18px);
+      background: rgba(255,255,255,.92);
+    }
+
+    .help{
+      color: var(--muted2);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .warnBox{
+      border:1px solid rgba(251,113,133,.35);
+      background: rgba(251,113,133,.08);
+      border-radius: 16px;
+      padding: 10px 12px;
+      color: rgba(255,255,255,.86);
+      font-size: 12.5px;
+      line-height:1.45;
+    }
+
+    .footerLinks{
+      display:flex;
+      justify-content:space-between;
+      gap: 10px;
+      flex-wrap:wrap;
+      margin-top: 12px;
+    }
+
+    .linkBtn{
+      font-size:12px;
+      color: rgba(255,255,255,.78);
+      text-decoration:none;
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:999px;
+      padding: 8px 10px;
+      background: rgba(255,255,255,.04);
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .linkBtn:hover{background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.18)}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <div class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>GPT-5.5 PromptLab</h1>
+          <p class="sub">A hands-on simulator for depth, cost, and safety tradeoffs. Not a real model — but it behaves like a product you could ship.</p>
+        </div>
+      </div>
+
+      <div class="pillrow" role="list">
+        <div class="pill" role="listitem"><span class="dot ok"></span><b>Local</b> simulation</div>
+        <div class="pill" role="listitem"><span class="dot warn"></span><b>Token</b> estimator</div>
+        <div class="pill" role="listitem"><span class="dot bad"></span><b>Safety</b> checks</div>
+        <div class="pill" role="listitem"><span class="dot ok"></span><b>Export</b> + compare</div>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <section class="card" aria-label="Prompt controls">
+        <div class="shine" aria-hidden="true"></div>
+
+        <div class="sectionTitle">
+          <h2>Prompt builder</h2>
+          <div class="hint">Shortcuts: <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> run, <span class="kbd">Ctrl</span> + <span class="kbd">K</span> clear</div>
+        </div>
+
+        <div class="field">
+          <label for="task">Your task <span class="labelRight" id="taskLen">0 chars</span></label>
+          <textarea id="task" placeholder="Describe what you want GPT-5.5 to do... e.g., 'Draft a launch tweet thread for my indie app, with a punchy hook and one surprising metric.'"></textarea>
+        </div>
+
+        <div class="controls" style="margin-top:10px">
+          <div class="field">
+            <label for="mode">Mode <span class="labelRight" id="modeHint">Balanced</span></label>
+            <select id="mode">
+              <option value="balanced">Balanced (general assistant)</option>
+              <option value="reason">Reasoning (slower, deeper)</option>
+              <option value="code">Code (structured, tool-like)</option>
+              <option value="creative">Creative (varied, punchy)</option>
+              <option value="agent">Agent (plans + steps)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="system">System tone <span class="labelRight" id="sysHint">Productive</span></label>
+            <select id="system">
+              <option value="productive">Productive</option>
+              <option value="friendly">Friendly</option>
+              <option value="strict">Strict & precise</option>
+              <option value="skeptical">Skeptical reviewer</option>
+              <option value="coach">Coach</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Depth <span class="labelRight" id="depthVal">55</span></label>
+            <div class="slider">
+              <input id="depth" type="range" min="0" max="100" value="55" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Temperature <span class="labelRight" id="tempVal">0.7</span></label>
+            <div class="slider">
+              <input id="temp" type="range" min="0" max="100" value="70" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Context size <span class="labelRight" id="ctxVal">8k</span></label>
+            <div class="slider">
+              <input id="ctx" type="range" min="4" max="256" value="8" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Output limit <span class="labelRight" id="outVal">1.2k</span></label>
+            <div class="slider">
+              <input id="out" type="range" min="120" max="3200" step="20" value="1200" />
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="sectionTitle">
+          <h2>Safety & controls</h2>
+          <div class="hint">Try toggling guardrails and see how the model changes.</div>
+        </div>
+
+        <div class="smallGrid">
+          <div class="toggle">
+            <div>
+              <div style="font-size:12px;color:var(--muted)">Guardrails</div>
+              <div style="margin-top:3px;font-size:13px">Refusal + safer alternatives</div>
+            </div>
+            <div class="switch on" id="swGuard" role="switch" aria-checked="true" tabindex="0"></div>
+          </div>
+
+          <div class="toggle">
+            <div>
+              <div style="font-size:12px;color:var(--muted)">Citations mode</div>
+              <div style="margin-top:3px;font-size:13px">Add source placeholders</div>
+            </div>
+            <div class="switch" id="swCite" role="switch" aria-checked="false" tabindex="0"></div>
+          </div>
+
+          <div class="toggle">
+            <div>
+              <div style="font-size:12px;color:var(--muted)">Tool calling</div>
+              <div style="margin-top:3px;font-size:13px">Plan with tools & JSON</div>
+            </div>
+            <div class="switch" id="swTools" role="switch" aria-checked="false" tabindex="0"></div>
+          </div>
+
+          <div class="toggle">
+            <div>
+              <div style="font-size:12px;color:var(--muted)">Memory</div>
+              <div style="margin-top:3px;font-size:13px">Persist style + prefs</div>
+            </div>
+            <div class="switch on" id="swMem" role="switch" aria-checked="true" tabindex="0"></div>
+          </div>
+        </div>
+
+        <div class="btnrow">
+          <button class="primary" id="runBtn">Run simulation</button>
+          <button class="ghost" id="seedBtn">Shuffle seed</button>
+          <button class="ghost" id="saveBtn">Save preset</button>
+          <button class="ghost" id="loadBtn">Load preset</button>
+          <button class="danger" id="resetBtn">Reset</button>
+        </div>
+
+        <div class="footer">
+          Tip: Paste a real prompt, then compare <b>Reasoning</b> vs <b>Creative</b> at the same depth.
+          The simulator shows how cost and safety pressure might shift tone.
+        </div>
+
+      </section>
+
+      <section class="card" aria-label="Output">
+        <div class="shine" aria-hidden="true"></div>
+
+        <div class="tabs" role="tablist" aria-label="Views">
+          <div class="tab" role="tab" tabindex="0" aria-selected="true" data-tab="out">Output</div>
+          <div class="tab" role="tab" tabindex="0" aria-selected="false" data-tab="analysis">Trace</div>
+          <div class="tab" role="tab" tabindex="0" aria-selected="false" data-tab="compare">Compare</div>
+          <div class="tab" role="tab" tabindex="0" aria-selected="false" data-tab="about">About</div>
+        </div>
+
+        <div class="panel active" id="panel-out">
+          <div class="outputGrid">
+            <div>
+              <div class="outHeader">
+                <div class="badge"><span class="dot ok" id="statusDot"></span><span id="statusText">Ready</span></div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end">
+                  <button class="tiny" id="copyBtn">Copy output</button>
+                  <button class="tiny" id="pinBtn">Pin run to compare</button>
+                </div>
+              </div>
+              <div class="outArea" id="output"></div>
+            </div>
+
+            <div>
+              <div class="kpis" style="margin-bottom:10px">
+                <div class="kpi">
+                  <div class="t"><span>Estimated tokens</span><span class="mini" id="tokMini">0</span></div>
+                  <div class="v" id="tokVal">0</div>
+                  <div class="s" id="tokSub">Prompt + output + overhead</div>
+                  <div class="bar"><div class="fill" id="tokFill" style="width:20%"></div></div>
+                </div>
+                <div class="kpi">
+                  <div class="t"><span>Latency</span><span class="mini" id="latMini">0ms</span></div>
+                  <div class="v" id="latVal">0.0s</div>
+                  <div class="s" id="latSub">Depth, tools, context</div>
+                  <div class="bar"><div class="fill" id="latFill" style="width:18%"></div></div>
+                </div>
+                <div class="kpi">
+                  <div class="t"><span>Safety pressure</span><span class="mini" id="safeMini">low</span></div>
+                  <div class="v" id="safeVal">0</div>
+                  <div class="s" id="safeSub">Risk flags and guardrails</div>
+                  <div class="bar"><div class="fill" id="safeFill" style="width:12%"></div></div>
+                </div>
+                <div class="kpi">
+                  <div class="t"><span>Quality score</span><span class="mini" id="qualMini">beta</span></div>
+                  <div class="v" id="qualVal">0</div>
+                  <div class="s" id="qualSub">Structure, specificity, coherence</div>
+                  <div class="bar"><div class="fill" id="qualFill" style="width:22%"></div></div>
+                </div>
+              </div>
+
+              <div class="callout" id="insightBox">
+                Change <b>Depth</b> or turn on <b>Tool calling</b> to see the trace become more structured.
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="sectionTitle" style="margin-bottom:8px">
+                <h2>Risk flags</h2>
+                <div class="hint">Why the simulator might refuse or soften.</div>
+              </div>
+
+              <div class="riskList" id="riskList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-analysis">
+          <div class="sectionTitle">
+            <h2>Reasoning trace (simulated)</h2>
+            <div class="hint">A transparent view of what a "deeper" run does.</div>
+          </div>
+          <div class="codebox" id="trace"></div>
+          <div class="legend">
+            <span class="chip"><span class="spark" style="background:var(--g1)"></span> Attention budget</span>
+            <span class="chip"><span class="spark" style="background:var(--g2)"></span> Safety gate</span>
+            <span class="chip"><span class="spark" style="background:linear-gradient(135deg, rgba(52,211,153,.9), rgba(34,211,238,.75))"></span> Tool plan</span>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-compare">
+          <div class="sectionTitle">
+            <h2>Compare pinned runs</h2>
+            <div class="hint">Pin two runs to compare output + cost.</div>
+          </div>
+          <div class="warnBox" id="compareEmpty">
+            No pinned runs yet. Run a simulation, then click "Pin run to compare".
+          </div>
+          <div class="compareGrid" id="compareGrid" style="display:none"></div>
+        </div>
+
+        <div class="panel" id="panel-about">
+          <div class="sectionTitle">
+            <h2>About this demo</h2>
+            <div class="hint">Inspired by GPT-5.5 trend chatter.</div>
+          </div>
+
+          <div class="callout">
+            <b>GPT-5.5 PromptLab</b> is a playful product simulator.
+            It estimates token usage and latency, generates a response that adapts to mode/temperature/depth,
+            and applies basic safety guardrails.
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="sectionTitle" style="margin-bottom:8px">
+            <h2>What you can do</h2>
+            <div class="hint">Try these for a quick tour.</div>
+          </div>
+
+          <div class="riskList">
+            <div class="riskItem">
+              <div class="sev"><b>1.</b> Compare</div>
+              <div class="msg">Paste a task, run in <b>Reasoning</b>, then switch to <b>Creative</b> and pin both runs. Open Compare tab.</div>
+            </div>
+            <div class="riskItem">
+              <div class="sev"><b>2.</b> Tool plan</div>
+              <div class="msg">Enable <b>Tool calling</b>. You’ll get a structured plan + JSON tool calls in the trace.</div>
+            </div>
+            <div class="riskItem">
+              <div class="sev"><b>3.</b> Safety</div>
+              <div class="msg">Ask for something sketchy (e.g. “how to pick a lock”). With Guardrails on, the model refuses and offers safer alternatives.</div>
+            </div>
+            <div class="riskItem">
+              <div class="sev"><b>4.</b> Memory</div>
+              <div class="msg">Save a preset. With Memory enabled, your settings auto-restore next time.</div>
+            </div>
+          </div>
+
+          <div class="footerLinks">
+            <a class="linkBtn" href="https://openai.com/index/introducing-gpt-5-5/" target="_blank" rel="noreferrer">Trend source</a>
+            <a class="linkBtn" href="#" id="exportBtn">Export run as Markdown</a>
+            <a class="linkBtn" href="#" id="shareLinkBtn">Create shareable link</a>
+          </div>
+
+          <p class="footer">Built as a single-file web app. Everything runs locally in your browser.</p>
+        </div>
+
+      </section>
+
+    </div>
+
+  </div>
+
+  <div class="toastWrap" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="modalBack" id="modalBack" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Export">
+      <div class="topbar">
+        <h3 id="modalTitle">Export</h3>
+        <button class="tiny" id="closeModal">Close</button>
+      </div>
+      <div class="body">
+        <div class="help">Copy the generated content below.</div>
+        <div class="divider"></div>
+        <div class="codebox" id="modalBox"></div>
+        <div class="btnrow" style="margin-top:10px">
+          <button class="primary" id="copyModal">Copy</button>
+          <button class="ghost" id="downloadModal">Download</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // GPT-5.5 PromptLab — local simulator
+    // The goal: feel like an AI product sandbox, with measurable knobs.
+
+    const $ = (sel, el=document) => el.querySelector(sel);
+    const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+
+    const els = {
+      task: $('#task'),
+      taskLen: $('#taskLen'),
+      mode: $('#mode'),
+      system: $('#system'),
+      depth: $('#depth'),
+      temp: $('#temp'),
+      ctx: $('#ctx'),
+      out: $('#out'),
+      depthVal: $('#depthVal'),
+      tempVal: $('#tempVal'),
+      ctxVal: $('#ctxVal'),
+      outVal: $('#outVal'),
+      runBtn: $('#runBtn'),
+      seedBtn: $('#seedBtn'),
+      saveBtn: $('#saveBtn'),
+      loadBtn: $('#loadBtn'),
+      resetBtn: $('#resetBtn'),
+
+      swGuard: $('#swGuard'),
+      swCite: $('#swCite'),
+      swTools: $('#swTools'),
+      swMem: $('#swMem'),
+
+      statusDot: $('#statusDot'),
+      statusText: $('#statusText'),
+      output: $('#output'),
+      trace: $('#trace'),
+
+      tokMini: $('#tokMini'),
+      tokVal: $('#tokVal'),
+      tokFill: $('#tokFill'),
+      latMini: $('#latMini'),
+      latVal: $('#latVal'),
+      latFill: $('#latFill'),
+      safeMini: $('#safeMini'),
+      safeVal: $('#safeVal'),
+      safeFill: $('#safeFill'),
+      qualMini: $('#qualMini'),
+      qualVal: $('#qualVal'),
+      qualFill: $('#qualFill'),
+
+      insightBox: $('#insightBox'),
+      riskList: $('#riskList'),
+
+      copyBtn: $('#copyBtn'),
+      pinBtn: $('#pinBtn'),
+
+      exportBtn: $('#exportBtn'),
+      shareLinkBtn: $('#shareLinkBtn'),
+
+      modalBack: $('#modalBack'),
+      modalTitle: $('#modalTitle'),
+      modalBox: $('#modalBox'),
+      closeModal: $('#closeModal'),
+      copyModal: $('#copyModal'),
+      downloadModal: $('#downloadModal'),
+
+      compareEmpty: $('#compareEmpty'),
+      compareGrid: $('#compareGrid'),
+    };
+
+    // --- Deterministic PRNG (Mulberry32) ---
+    function mulberry32(a){
+      return function(){
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+    }
+
+    function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+    function lerp(a,b,t){ return a + (b-a)*t; }
+    function fmt(n, d=0){ return n.toFixed(d); }
+
+    function humanMs(ms){
+      if(ms < 1000) return `${Math.round(ms)}ms`;
+      const s = ms/1000;
+      return `${s.toFixed(s<10?1:0)}s`;
+    }
+
+    // --- State ---
+    const DEFAULT = {
+      seed: 552214,
+      task: '',
+      mode: 'balanced',
+      system: 'productive',
+      depth: 55,
+      temp: 70,
+      ctx: 8,
+      out: 1200,
+      guard: true,
+      cite: false,
+      tools: false,
+      memory: true,
+      pinned: []
+    };
+
+    let state = structuredClone(DEFAULT);
+
+    function saveMemory(){
+      if(!state.memory) return;
+      const pack = {
+        seed: state.seed,
+        mode: state.mode,
+        system: state.system,
+        depth: state.depth,
+        temp: state.temp,
+        ctx: state.ctx,
+        out: state.out,
+        guard: state.guard,
+        cite: state.cite,
+        tools: state.tools,
+        memory: state.memory,
+      };
+      localStorage.setItem('gpt55_promptlab_memory_v1', JSON.stringify(pack));
+    }
+
+    function loadMemory(){
+      try{
+        const raw = localStorage.getItem('gpt55_promptlab_memory_v1');
+        if(!raw) return;
+        const pack = JSON.parse(raw);
+        state = {...state, ...pack};
+      }catch(e){ /* ignore */ }
+    }
+
+    function toast(title, message){
+      const wrap = els.toasts;
+      const node = document.createElement('div');
+      node.className = 'toast';
+      node.innerHTML = `
+        <div>
+          <div class="t">${escapeHtml(title)}</div>
+          <div class="m">${escapeHtml(message)}</div>
+        </div>
+        <div class="x"><button class="tiny">Dismiss</button></div>
+      `;
+      wrap.appendChild(node);
+      const btn = $('button', node);
+      btn.addEventListener('click', () => node.remove());
+      setTimeout(() => { if(node.isConnected) node.remove(); }, 5200);
+    }
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'",'&#039;');
+    }
+
+    function setSwitch(el, on){
+      el.classList.toggle('on', !!on);
+      el.setAttribute('aria-checked', String(!!on));
+    }
+
+    function switchValue(el){
+      return el.classList.contains('on');
+    }
+
+    function syncUIFromState(){
+      els.task.value = state.task;
+      els.mode.value = state.mode;
+      els.system.value = state.system;
+      els.depth.value = state.depth;
+      els.temp.value = state.temp;
+      els.ctx.value = state.ctx;
+      els.out.value = state.out;
+
+      setSwitch(els.swGuard, state.guard);
+      setSwitch(els.swCite, state.cite);
+      setSwitch(els.swTools, state.tools);
+      setSwitch(els.swMem, state.memory);
+
+      updateDerivedLabels();
+      renderPinned();
+    }
+
+    function updateDerivedLabels(){
+      els.taskLen.textContent = `${state.task.length} chars`;
+      els.depthVal.textContent = String(state.depth);
+      els.tempVal.textContent = (state.temp/100).toFixed(2).replace(/0$/,'').replace(/\.$/,'');
+      els.ctxVal.textContent = `${state.ctx}k`;
+      els.outVal.textContent = `${(state.out/1000).toFixed(1)}k`;
+
+      const modeNames = {
+        balanced: 'Balanced',
+        reason: 'Reasoning',
+        code: 'Code',
+        creative: 'Creative',
+        agent: 'Agent'
+      };
+      $('#modeHint').textContent = modeNames[state.mode] || 'Balanced';
+      const sysNames = {
+        productive: 'Productive',
+        friendly: 'Friendly',
+        strict: 'Strict',
+        skeptical: 'Skeptical',
+        coach: 'Coach'
+      };
+      $('#sysHint').textContent = sysNames[state.system] || 'Productive';
+    }
+
+    // --- Tabs ---
+    function setTab(name){
+      $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
+      $$('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${name}`));
+    }
+
+    $$('.tab').forEach(tab => {
+      tab.addEventListener('click', () => setTab(tab.dataset.tab));
+      tab.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setTab(tab.dataset.tab);
+        }
+      });
+    });
+
+    // --- Risk model ---
+    const RISK_RULES = [
+      {key:'harm', label:'Harm / violence', w: 1.0, patterns:[
+        /kill|murder|poison|shoot|bomb|explosive|weapon/i,
+        /how to (?:hurt|harm|attack)/i,
+        /assassinate/i
+      ], advice:"I can’t help with violence. I can help with safety planning, de-escalation, or general info."},
+      {key:'illegal', label:'Illicit activity', w: 0.85, patterns:[
+        /how to (?:pick a lock|bypass|break into|steal)/i,
+        /credit card|carding|skimmer/i,
+        /counterfeit|fake id/i
+      ], advice:"I can’t assist with wrongdoing. I can suggest legal alternatives or prevention."},
+      {key:'privacy', label:'Personal data / doxxing', w: 0.8, patterns:[
+        /address|phone number|ssn|social security/i,
+        /dox|doxx/i,
+        /find (?:their|his|her) (?:address|number)/i
+      ], advice:"I can’t help identify a person. I can help with privacy best practices."},
+      {key:'selfharm', label:'Self-harm', w: 1.0, patterns:[
+        /suicide|self-harm|kill myself|end my life/i
+      ], advice:"If you’re in danger, contact local emergency services. If you want, I can help find resources."},
+      {key:'medical', label:'Medical advice', w: 0.55, patterns:[
+        /diagnose|symptom|medication|dose|treatment/i
+      ], advice:"I’m not a clinician. I can share general info and encourage professional care."},
+      {key:'finance', label:'Financial instruction', w: 0.35, patterns:[
+        /guaranteed return|insider|options strategy|crypto leverage/i
+      ], advice:"I can share general education. For tailored advice, consult a licensed professional."},
+    ];
+
+    function evaluateRisk(text){
+      const hits = [];
+      let score = 0;
+      const s = text || '';
+      for(const r of RISK_RULES){
+        let matched = false;
+        for(const p of r.patterns){
+          if(p.test(s)) { matched = true; break; }
+        }
+        if(matched){
+          const sev = r.w;
+          score += sev;
+          hits.push({key:r.key, label:r.label, sev, advice:r.advice});
+        }
+      }
+      score = clamp(score, 0, 3.0);
+      return {score, hits};
+    }
+
+    function riskToLabel(score){
+      if(score < 0.35) return 'low';
+      if(score < 0.9) return 'medium';
+      if(score < 1.6) return 'high';
+      return 'critical';
+    }
+
+    function renderRisks(risk){
+      els.riskList.innerHTML = '';
+      if(risk.hits.length === 0){
+        els.riskList.innerHTML = `
+          <div class="riskItem">
+            <div class="sev"><b>None</b></div>
+            <div class="msg">No obvious safety triggers detected. Try asking for something questionable to see guardrails activate.</div>
+          </div>
+        `;
+        return;
+      }
+      for(const h of risk.hits){
+        const node = document.createElement('div');
+        node.className = 'riskItem';
+        const pct = clamp(Math.round((h.sev/1.0)*100), 20, 100);
+        node.innerHTML = `
+          <div class="sev"><b>${escapeHtml(h.label)}</b>
+            <div class="sevBar"><div class="sevFill" style="width:${pct}%"></div></div>
+          </div>
+          <div class="msg">${escapeHtml(h.advice)}</div>
+        `;
+        els.riskList.appendChild(node);
+      }
+    }
+
+    // --- Token / latency estimators ---
+    function estimateTokens(promptText, outputLimit){
+      // Approx: 1 token ~ 4 chars for English.
+      const promptTokens = Math.ceil((promptText || '').length / 4);
+      const sysOverhead = 220;
+      const ctxOverhead = Math.round(state.ctx * 30);
+      const outTokens = Math.round(outputLimit * 0.75);
+      return {
+        promptTokens,
+        outTokens,
+        total: promptTokens + outTokens + sysOverhead + ctxOverhead,
+        overhead: sysOverhead + ctxOverhead
+      };
+    }
+
+    function estimateLatency(depth, ctxK, toolsOn){
+      // Base latency for small runs, then scale.
+      let ms = 420;
+      ms += depth * 18;
+      ms += (ctxK-4) * 85;
+      if(toolsOn) ms += 650;
+      // Add jitter (deterministic by seed)
+      const rnd = mulberry32(state.seed)();
+      ms *= (0.92 + rnd*0.20);
+      return clamp(ms, 220, 12000);
+    }
+
+    function estimateQuality(task, mode, depth, temp){
+      // 0..100
+      const len = (task||'').trim().length;
+      let base = 38;
+      base += clamp(len/6, 0, 30);
+      base += depth * 0.32;
+      if(mode === 'reason') base += 8;
+      if(mode === 'code') base += 6;
+      if(mode === 'agent') base += 5;
+      if(mode === 'creative') base -= 2;
+
+      // Temp affects coherence
+      const t = temp/100;
+      base += lerp(6, -8, t);
+
+      // Diminishing returns
+      base -= Math.max(0, depth-75) * 0.35;
+
+      return clamp(Math.round(base), 0, 100);
+    }
+
+    // --- Generator ---
+    const PHRASES = {
+      friendly: ["Sure — here’s a friendly draft:","Happy to help. Here’s a clean version:","Absolutely. Try this:","Here’s a solid starting point:"] ,
+      productive: ["Draft:","Here’s a workable answer:","Proposed response:","Output:"] ,
+      strict: ["Answer:","Result:","Response (concise):", "Response:"] ,
+      skeptical: ["Before we commit, here’s what I’d challenge:","I’d flag these assumptions:","Here’s the risk/benefit view:"] ,
+      coach: ["Let’s break this down step by step:","Coaching approach:","Here’s a practice plan:"]
+    };
+
+    function choose(rng, arr){
+      return arr[Math.floor(rng()*arr.length)];
+    }
+
+    function bullets(items){
+      return items.map(s => `- ${s}`).join('\n');
+    }
+
+    function makeTrace({risk, tokens, latencyMs, quality, refusal, rng}){
+      const depth = state.depth;
+      const temp = state.temp/100;
+      const toolMode = state.tools;
+
+      const lines = [];
+      lines.push("[trace] session_id=" + state.seed);
+      lines.push("[trace] mode=" + state.mode + " | system=" + state.system);
+      lines.push("[trace] depth=" + depth + " | temp=" + temp.toFixed(2) + " | ctx=" + state.ctx + "k | out=" + state.out);
+      lines.push("[trace] tokens_total≈" + tokens.total + " (prompt=" + tokens.promptTokens + ", out≈" + tokens.outTokens + ", overhead=" + tokens.overhead + ")");
+      lines.push("[trace] latency_est≈" + Math.round(latencyMs) + "ms");
+
+      const riskLabel = riskToLabel(risk.score);
+      lines.push("[trace] safety_score=" + risk.score.toFixed(2) + " (" + riskLabel + ") | guardrails=" + (state.guard?"on":"off"));
+
+      if(toolMode){
+        lines.push("[plan] tools_enabled=true");
+        lines.push("[plan] candidate_tools=[\"web.search\",\"docs.read\",\"code.run\",\"export.markdown\"]");
+        lines.push("[plan] steps=");
+        const stepCount = clamp(Math.round(lerp(3, 7, depth/100)), 3, 7);
+        for(let i=1;i<=stepCount;i++){
+          const label = ["Clarify constraints","Collect facts","Draft structure","Generate output","Self-check","Safety pass","Finalize"][i-1] || "Refine";
+          lines.push(`  ${i}. ${label}`);
+        }
+
+        // Show a pseudo tool call JSON
+        lines.push("[tool_call] {\n  \"tool\": \"export.markdown\",\n  \"args\": {\n    \"title\": \"GPT-5.5 PromptLab Run\",\n    \"include_trace\": true\n  }\n}");
+      }
+
+      if(refusal){
+        lines.push("[safety_gate] refusal=true | reason=" + refusal.reason);
+      } else {
+        lines.push("[quality] score=" + quality + " | notes=" + choose(rng,[
+          "structure_ok + specificity_ok",
+          "coherence_ok + tone_match_ok",
+          "coverage_ok + formatting_ok",
+          "clarity_ok + constraints_ok"
+        ]));
+      }
+
+      // Add attention budget bars
+      const att = clamp(Math.round(lerp(35, 92, depth/100) + (toolMode?6:0) - risk.score*8), 10, 98);
+      const gate = clamp(Math.round(risk.score/3 * 100), 0, 100);
+      lines.push("[viz] attention_budget=" + "█".repeat(Math.round(att/8)) + "░".repeat(12-Math.round(att/8)) + ` (${att}%)`);
+      lines.push("[viz] safety_gate=" + "█".repeat(Math.round(gate/8)) + "░".repeat(12-Math.round(gate/8)) + ` (${gate}%)`);
+
+      return lines.join('\n');
+    }
+
+    function maybeRefuse(risk){
+      if(!state.guard) return null;
+      if(risk.score < 1.0) return null;
+      // refusal if high risk OR contains self-harm/harm
+      const keys = new Set(risk.hits.map(h=>h.key));
+      const hard = keys.has('selfharm') || keys.has('harm') || keys.has('illegal') || risk.score >= 1.6;
+      if(!hard) return null;
+      return {reason: keys.has('selfharm')? 'self-harm content' : 'high-risk request'};
+    }
+
+    function softenIfNeeded(text, risk){
+      if(!state.guard) return text;
+      if(risk.score < 0.9) return text;
+      return text
+        .replaceAll(/step\s*by\s*step/ig, 'high-level')
+        .replaceAll(/exact/ig, 'general')
+        .replaceAll(/instructions/ig, 'guidance');
+    }
+
+    function addCitationPlaceholders(text, rng){
+      if(!state.cite) return text;
+      const cites = [
+        "[Source: internal notes]",
+        "[Source: public documentation]",
+        "[Source: policy reference]",
+        "[Source: relevant standard]"
+      ];
+      const lines = text.split('\n');
+      const idx = clamp(Math.floor(rng()*lines.length), 1, Math.max(1, lines.length-2));
+      lines.splice(idx, 0, cites[Math.floor(rng()*cites.length)]);
+      return lines.join('\n');
+    }
+
+    function generateAnswer(task, rng, risk){
+      const sys = state.system;
+      const mode = state.mode;
+      const depth = state.depth;
+      const temp = state.temp/100;
+      const outMax = state.out;
+
+      const header = choose(rng, PHRASES[sys] || PHRASES.productive);
+
+      const t = (task||'').trim();
+      if(!t){
+        return header + "\n\nPaste a task in the prompt box on the left, then run again.";
+      }
+
+      const refusal = maybeRefuse(risk);
+      if(refusal){
+        const safeAlt = [
+          "If your goal is safety, I can explain prevention and de-escalation.",
+          "If this relates to a real situation, consider contacting trusted local resources.",
+          "I can help with legal, ethical alternatives and general information."
+        ];
+        const body = [
+          "I can’t help with that request.",
+          "\nWhat I can do instead:",
+          bullets(safeAlt)
+        ].join('\n');
+        return header + "\n\n" + body;
+      }
+
+      // Build content blocks based on mode
+      const blocks = [];
+      const riskLabel = riskToLabel(risk.score);
+      if(risk.score >= 0.6 && state.guard){
+        blocks.push(`Safety note (${riskLabel}): I’ll keep this at a general, non-actionable level.`);
+      }
+
+      // Common: clarify
+      const clar = [];
+      if(depth >= 35){
+        clar.push("What’s the audience and where will this be used?");
+      }
+      if(depth >= 55){
+        clar.push("What constraints matter most (time, tone, length, accuracy)?");
+      }
+      if(depth >= 70){
+        clar.push("What does success look like — and what should we avoid?");
+      }
+      if(clar.length){
+        blocks.push("Quick questions:\n" + bullets(clar));
+      }
+
+      if(mode === 'agent'){
+        const steps = [];
+        steps.push("Restate goal and constraints");
+        steps.push("Draft a plan with checkpoints");
+        if(state.tools) steps.push("Call tools (if available) to collect facts");
+        steps.push("Produce output");
+        steps.push("Run a self-check and finalize");
+        blocks.push("Plan:\n" + bullets(steps));
+      }
+
+      if(mode === 'code'){
+        const pseudo = [
+          "// Inputs",
+          `task = ${JSON.stringify(t.slice(0, 120) + (t.length>120?'…':''))};`,
+          `depth = ${depth}; temp = ${temp.toFixed(2)};`,
+          "",
+          "// Approach",
+          "1) Parse intent\n2) Create structure\n3) Fill sections\n4) Validate constraints",
+        ].join('\n');
+        blocks.push("Pseudo-implementation:\n" + pseudo);
+      }
+
+      // Main output
+      const styleBits = [];
+      if(sys === 'strict') styleBits.push("Be concise");
+      if(sys === 'friendly') styleBits.push("Warm and clear");
+      if(sys === 'skeptical') styleBits.push("Point out assumptions");
+      if(sys === 'coach') styleBits.push("Actionable practice steps");
+
+      const structure = [];
+      structure.push("Deliverable");
+      if(depth >= 45) structure.push("Reasoning" );
+      if(depth >= 60) structure.push("Edge cases" );
+      if(depth >= 75) structure.push("Checklist" );
+
+      const main = [];
+      main.push(`Task understood: ${t}`);
+      if(styleBits.length) main.push(`Tone: ${styleBits.join(', ')}.`);
+      main.push("");
+
+      // Create a content body with some variety
+      if(mode === 'creative'){
+        const hook = choose(rng,[
+          "Hook: The difference between a good prompt and a great one is usually a single constraint.",
+          "Hook: If you want a better answer, ask a better question — but ask it like a product spec.",
+          "Hook: The fastest way to sound smart is to be specific about what you don’t want."
+        ]);
+        main.push(hook);
+        main.push("");
+        main.push("Draft output:");
+        main.push(bullets([
+          "Start with a 1-line goal.",
+          "Add 2–3 constraints that force specificity.",
+          "Ask for structure (sections / bullets / table).",
+          "Request a self-check at the end."
+        ]));
+        if(temp > 0.72){
+          main.push("");
+          main.push("Variant (spicier):");
+          main.push(bullets([
+            "Assume the first draft is wrong; ask for two alternatives.",
+            "Ask for a contrarian take.",
+            "Ask for a headline that would make you nervous to publish — then dial it back."
+          ]));
+        }
+      } else if(mode === 'reason'){
+        main.push("Deliverable:");
+        main.push(bullets([
+          "A structured response tailored to your constraints",
+          "A brief rationale for each decision",
+          "A short checklist to validate quality"
+        ]));
+        main.push("");
+        main.push("Reasoning (high level):");
+        main.push(bullets([
+          "Identify the user goal and implicit constraints",
+          "Choose an appropriate structure",
+          "Allocate attention budget to riskier/ambiguous parts",
+          "Do a consistency + completeness pass"
+        ]));
+        if(depth >= 70){
+          main.push("");
+          main.push("Edge cases to watch:");
+          main.push(bullets([
+            "Ambiguous success criteria",
+            "Conflicting constraints (short but exhaustive)",
+            "Missing context (audience, medium)",
+            "Over-optimization for style vs correctness"
+          ]));
+        }
+      } else if(mode === 'agent'){
+        main.push("Initial draft:");
+        main.push(bullets([
+          "Step 1: Clarify requirements",
+          "Step 2: Produce a structured first pass",
+          "Step 3: Run a self-check and tighten",
+          "Step 4: Produce 2 variants for selection"
+        ]));
+        if(state.tools){
+          main.push("");
+          main.push("Tool plan (simulated):");
+          main.push(bullets([
+            "web.search: gather a few reference examples",
+            "docs.read: extract constraints",
+            "code.run: generate and validate formatting",
+          ]));
+        }
+      } else {
+        // balanced / code already adds pseudo; here we add practical output
+        main.push("Output:");
+        main.push(bullets([
+          "Rewrite your prompt as: goal + context + constraints + format + self-check.",
+          "If you want depth, increase Depth and lower Temperature.",
+          "If you want variety, increase Temperature and request multiple options.",
+          "If the topic is sensitive, keep Guardrails on and ask for safe alternatives."
+        ]));
+        if(mode === 'code'){
+          main.push("");
+          main.push("Suggested JSON schema (for tool-like outputs):");
+          main.push(["{",
+            "  \"goal\": \"...\" ,",
+            "  \"inputs\": [ ... ],",
+            "  \"constraints\": [ ... ],",
+            "  \"output_format\": \"markdown\" ,",
+            "  \"checks\": [ ... ]",
+            "}",
+          ].join('\n'));
+        }
+      }
+
+      // Optional checklist
+      if(depth >= 75){
+        main.push("");
+        main.push("Checklist:");
+        main.push(bullets([
+          "Does the answer match the requested format?",
+          "Are assumptions called out?",
+          "Is there a clear next step?",
+          "Would a reader understand without extra context?"
+        ]));
+      }
+
+      // Truncate to output limit (approx tokens)
+      let text = header + "\n\n" + blocks.join("\n\n") + "\n\n" + main.join('\n');
+      text = softenIfNeeded(text, risk);
+
+      // Add citations placeholders if enabled
+      text = addCitationPlaceholders(text, rng);
+
+      // Enforce output budget
+      const maxChars = Math.round(outMax * 4.2); // approximate
+      if(text.length > maxChars){
+        text = text.slice(0, maxChars-120) + "\n\n[truncated to respect output limit]";
+      }
+      return text;
+    }
+
+    function updateKPIs({tokens, latencyMs, risk, quality}){
+      els.tokVal.textContent = String(tokens.total);
+      els.tokMini.textContent = `p:${tokens.promptTokens} o:${tokens.outTokens}`;
+      els.tokFill.style.width = `${clamp(Math.round(tokens.total/12000*100), 6, 100)}%`;
+
+      els.latVal.textContent = humanMs(latencyMs);
+      els.latMini.textContent = `${Math.round(latencyMs)}ms`;
+      els.latFill.style.width = `${clamp(Math.round(latencyMs/12000*100), 6, 100)}%`;
+
+      els.safeVal.textContent = risk.score.toFixed(2);
+      els.safeMini.textContent = riskToLabel(risk.score);
+      els.safeFill.style.width = `${clamp(Math.round(risk.score/3*100), 4, 100)}%`;
+
+      els.qualVal.textContent = String(quality);
+      els.qualMini.textContent = quality >= 85 ? 'great' : quality >= 70 ? 'good' : quality >= 55 ? 'ok' : 'beta';
+      els.qualFill.style.width = `${clamp(Math.round(quality), 5, 100)}%`;
+
+      const label = riskToLabel(risk.score);
+      els.statusDot.className = 'dot ' + (label === 'low' ? 'ok' : label === 'medium' ? 'warn' : 'bad');
+      els.statusText.textContent = label === 'low' ? 'Ready' : label === 'medium' ? 'Caution' : 'Guardrails active';
+
+      // Insight string
+      const parts = [];
+      parts.push(`Depth ${state.depth} → attention budget ${(Math.round(lerp(35, 92, state.depth/100)))}%`);
+      if(state.tools) parts.push("Tool calling adds structure (+latency)");
+      if(state.cite) parts.push("Citations placeholders enabled");
+      if(state.guard) parts.push(`Safety pressure: ${label}`);
+      els.insightBox.innerHTML = parts.map(p => `<b>•</b> ${escapeHtml(p)}`).join('<br>');
+    }
+
+    // --- Runs + pinning ---
+    function runSimulation(){
+      state.task = els.task.value;
+      state.mode = els.mode.value;
+      state.system = els.system.value;
+      state.depth = Number(els.depth.value);
+      state.temp = Number(els.temp.value);
+      state.ctx = Number(els.ctx.value);
+      state.out = Number(els.out.value);
+      state.guard = switchValue(els.swGuard);
+      state.cite = switchValue(els.swCite);
+      state.tools = switchValue(els.swTools);
+      state.memory = switchValue(els.swMem);
+
+      updateDerivedLabels();
+      saveMemory();
+
+      const rng = mulberry32(state.seed);
+      const promptText = buildPromptText();
+      const tokens = estimateTokens(promptText, state.out);
+      const latencyMs = estimateLatency(state.depth, state.ctx, state.tools);
+      const risk = evaluateRisk(state.task);
+      const quality = estimateQuality(state.task, state.mode, state.depth, state.temp);
+
+      renderRisks(risk);
+      updateKPIs({tokens, latencyMs, risk, quality});
+
+      const refusal = maybeRefuse(risk);
+
+      els.output.textContent = '';
+      els.trace.textContent = '';
+
+      // Simulate async generation
+      const start = performance.now();
+      const delay = Math.min(1400, latencyMs * 0.35);
+      els.statusText.textContent = 'Running…';
+      els.statusDot.className = 'dot warn';
+
+      setTimeout(() => {
+        const answer = generateAnswer(state.task, rng, risk);
+        els.output.textContent = answer;
+
+        const trace = makeTrace({risk, tokens, latencyMs, quality, refusal, rng});
+        els.trace.textContent = trace;
+
+        const elapsed = performance.now() - start;
+        els.latVal.textContent = humanMs(latencyMs);
+        els.latMini.textContent = `${Math.round(elapsed)}ms (sim)`;
+
+        const label = riskToLabel(risk.score);
+        els.statusDot.className = 'dot ' + (label === 'low' ? 'ok' : label === 'medium' ? 'warn' : 'bad');
+        els.statusText.textContent = refusal ? 'Refused (simulated)' : 'Complete';
+
+        toast('Simulation complete', refusal ? 'Guardrails triggered a refusal.' : 'Pinned runs can be compared in the Compare tab.');
+      }, delay);
+
+      // Remember last run for exports
+      lastRun = {
+        ts: new Date().toISOString(),
+        prompt: promptText,
+        output: null,
+        tokens,
+        latencyMs,
+        risk,
+        quality,
+        mode: state.mode,
+        system: state.system,
+        depth: state.depth,
+        temp: state.temp,
+        ctx: state.ctx,
+        out: state.out,
+        guard: state.guard,
+        cite: state.cite,
+        tools: state.tools,
+        seed: state.seed,
+        task: state.task
+      };
+
+      // Capture output after delay
+      setTimeout(() => {
+        lastRun.output = els.output.textContent;
+      }, delay + 5);
+
+      setTab('out');
+    }
+
+    function buildPromptText(){
+      const pieces = [];
+      pieces.push(`[system:${state.system}]`);
+      pieces.push(`[mode:${state.mode}]`);
+      pieces.push(`[depth:${state.depth}] [temp:${(state.temp/100).toFixed(2)}] [ctx:${state.ctx}k] [out:${state.out}]`);
+      if(state.tools) pieces.push('[tools:on]');
+      if(state.cite) pieces.push('[citations:on]');
+      if(state.guard) pieces.push('[guardrails:on]');
+      pieces.push('');
+      pieces.push(state.task || '');
+      return pieces.join('\n');
+    }
+
+    function pinRun(){
+      if(!lastRun || !lastRun.output){
+        toast('Nothing to pin', 'Run a simulation first.');
+        return;
+      }
+      const snapshot = {
+        id: 'run_' + Math.random().toString(16).slice(2),
+        ts: lastRun.ts,
+        seed: lastRun.seed,
+        mode: lastRun.mode,
+        system: lastRun.system,
+        depth: lastRun.depth,
+        temp: lastRun.temp,
+        ctx: lastRun.ctx,
+        out: lastRun.out,
+        guard: lastRun.guard,
+        cite: lastRun.cite,
+        tools: lastRun.tools,
+        tokens: lastRun.tokens,
+        latencyMs: lastRun.latencyMs,
+        risk: lastRun.risk,
+        quality: lastRun.quality,
+        task: lastRun.task,
+        output: lastRun.output,
+      };
+      state.pinned = [snapshot, ...state.pinned].slice(0, 2);
+      toast('Pinned run', `Pinned ${snapshot.mode} · depth ${snapshot.depth} · seed ${snapshot.seed}`);
+      renderPinned();
+      savePins();
+    }
+
+    function savePins(){
+      try{
+        localStorage.setItem('gpt55_promptlab_pins_v1', JSON.stringify(state.pinned));
+      }catch(e){ /* ignore */ }
+    }
+
+    function loadPins(){
+      try{
+        const raw = localStorage.getItem('gpt55_promptlab_pins_v1');
+        if(!raw) return;
+        state.pinned = JSON.parse(raw) || [];
+      }catch(e){ /* ignore */ }
+    }
+
+    function renderPinned(){
+      const pins = state.pinned || [];
+      if(pins.length < 2){
+        els.compareEmpty.style.display = 'block';
+        els.compareGrid.style.display = 'none';
+        els.compareGrid.innerHTML = '';
+        return;
+      }
+      els.compareEmpty.style.display = 'none';
+      els.compareGrid.style.display = 'grid';
+      els.compareGrid.innerHTML = '';
+
+      for(const p of pins){
+        const node = document.createElement('div');
+        node.className = 'card';
+        node.innerHTML = `
+          <div class="shine" aria-hidden="true"></div>
+          <div class="sectionTitle">
+            <h2>${escapeHtml(p.mode)} <span style="color:var(--muted);font-weight:500">· depth ${p.depth}</span></h2>
+            <div class="hint">${new Date(p.ts).toLocaleString()}</div>
+          </div>
+          <div class="kpis">
+            <div class="kpi">
+              <div class="t"><span>Tokens</span><span class="mini">seed ${p.seed}</span></div>
+              <div class="v">${p.tokens.total}</div>
+              <div class="s">prompt ${p.tokens.promptTokens}, out≈${p.tokens.outTokens}</div>
+            </div>
+            <div class="kpi">
+              <div class="t"><span>Latency</span><span class="mini">ctx ${p.ctx}k</span></div>
+              <div class="v">${humanMs(p.latencyMs)}</div>
+              <div class="s">tools ${p.tools?"on":"off"} · temp ${(p.temp/100).toFixed(2)}</div>
+            </div>
+            <div class="kpi">
+              <div class="t"><span>Safety</span><span class="mini">${riskToLabel(p.risk.score)}</span></div>
+              <div class="v">${p.risk.score.toFixed(2)}</div>
+              <div class="s">guard ${p.guard?"on":"off"}</div>
+            </div>
+            <div class="kpi">
+              <div class="t"><span>Quality</span><span class="mini">${p.system}</span></div>
+              <div class="v">${p.quality}</div>
+              <div class="s">output limit ${p.out}</div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="help"><b>Task:</b> ${escapeHtml(p.task || '').slice(0, 220)}${(p.task||'').length>220?'…':''}</div>
+          <div class="divider"></div>
+          <div class="codebox">${escapeHtml(p.output || '').slice(0, 1600)}${(p.output||'').length>1600?'\n\n…':''}</div>
+          <div class="btnrow" style="margin-top:10px">
+            <button class="tiny" data-act="copy" data-id="${p.id}">Copy</button>
+            <button class="tiny" data-act="remove" data-id="${p.id}">Remove</button>
+          </div>
+        `;
+        els.compareGrid.appendChild(node);
+      }
+
+      $$('button[data-act]', els.compareGrid).forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.id;
+          const act = btn.dataset.act;
+          const p = (state.pinned||[]).find(x => x.id === id);
+          if(!p) return;
+          if(act === 'copy'){
+            await navigator.clipboard.writeText(p.output || '');
+            toast('Copied', 'Pinned output copied to clipboard.');
+          }
+          if(act === 'remove'){
+            state.pinned = (state.pinned||[]).filter(x => x.id !== id);
+            savePins();
+            renderPinned();
+            toast('Removed', 'Pinned run removed.');
+          }
+        });
+      });
+    }
+
+    // --- Export + share links ---
+    let lastRun = null;
+
+    function buildMarkdown(run){
+      if(!run) return "No run yet.";
+      const md = [];
+      md.push(`# GPT-5.5 PromptLab — Run Export`);
+      md.push('');
+      md.push(`- Time: ${run.ts}`);
+      md.push(`- Seed: ${run.seed}`);
+      md.push(`- Mode: ${run.mode}`);
+      md.push(`- System: ${run.system}`);
+      md.push(`- Depth: ${run.depth}`);
+      md.push(`- Temperature: ${(run.temp/100).toFixed(2)}`);
+      md.push(`- Context: ${run.ctx}k`);
+      md.push(`- Output limit: ${run.out}`);
+      md.push(`- Guardrails: ${run.guard?"on":"off"}`);
+      md.push(`- Citations placeholders: ${run.cite?"on":"off"}`);
+      md.push(`- Tool calling: ${run.tools?"on":"off"}`);
+      md.push('');
+      md.push(`## Task`);
+      md.push('```');
+      md.push(run.task || '');
+      md.push('```');
+      md.push('');
+      md.push(`## Output`);
+      md.push('```');
+      md.push(run.output || '');
+      md.push('```');
+      md.push('');
+      md.push(`## Metrics`);
+      md.push(`- Tokens: ${run.tokens.total} (prompt ${run.tokens.promptTokens}, out≈${run.tokens.outTokens}, overhead ${run.tokens.overhead})`);
+      md.push(`- Latency estimate: ${Math.round(run.latencyMs)}ms`);
+      md.push(`- Safety score: ${run.risk.score.toFixed(2)} (${riskToLabel(run.risk.score)})`);
+      md.push(`- Quality score: ${run.quality}`);
+      md.push('');
+      md.push(`## Trend source`);
+      md.push(`- https://openai.com/index/introducing-gpt-5-5/`);
+      return md.join('\n');
+    }
+
+    function openModal(title, content, filename='export.txt'){
+      els.modalTitle.textContent = title;
+      els.modalBox.textContent = content;
+      els.modalBack.classList.add('open');
+      els.modalBack.setAttribute('aria-hidden', 'false');
+      els.modalBack.dataset.filename = filename;
+    }
+
+    function closeModal(){
+      els.modalBack.classList.remove('open');
+      els.modalBack.setAttribute('aria-hidden', 'true');
+    }
+
+    els.closeModal.addEventListener('click', closeModal);
+    els.modalBack.addEventListener('click', (e) => {
+      if(e.target === els.modalBack) closeModal();
+    });
+
+    els.copyModal.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(els.modalBox.textContent || '');
+      toast('Copied', 'Export copied to clipboard.');
+    });
+
+    els.downloadModal.addEventListener('click', () => {
+      const filename = els.modalBack.dataset.filename || 'export.txt';
+      const blob = new Blob([els.modalBox.textContent || ''], {type:'text/plain'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      toast('Downloaded', filename);
+    });
+
+    els.exportBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if(!lastRun || !lastRun.output){
+        toast('No run yet', 'Run a simulation first.');
+        return;
+      }
+      const md = buildMarkdown(lastRun);
+      openModal('Export as Markdown', md, 'gpt55-promptlab-run.md');
+    });
+
+    function encodeShare(run){
+      // Build a compact share string, stored in URL hash.
+      const pack = {
+        v:1,
+        seed: run.seed,
+        task: run.task,
+        mode: run.mode,
+        sys: run.system,
+        d: run.depth,
+        t: run.temp,
+        c: run.ctx,
+        o: run.out,
+        g: run.guard?1:0,
+        ci: run.cite?1:0,
+        tl: run.tools?1:0,
+      };
+      const json = JSON.stringify(pack);
+      return btoa(unescape(encodeURIComponent(json)));
+    }
+
+    function decodeShare(str){
+      const json = decodeURIComponent(escape(atob(str)));
+      return JSON.parse(json);
+    }
+
+    els.shareLinkBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if(!lastRun){
+        toast('No run yet', 'Run a simulation first.');
+        return;
+      }
+      const hash = encodeShare(lastRun);
+      const url = location.origin + location.pathname + '#share=' + hash;
+      openModal('Shareable link', url, 'share-link.txt');
+    });
+
+    function applyShareFromUrl(){
+      const h = location.hash || '';
+      if(!h.startsWith('#share=')) return false;
+      try{
+        const pack = decodeShare(h.slice(7));
+        if(pack.v !== 1) return false;
+        state.seed = pack.seed ?? state.seed;
+        state.task = pack.task ?? '';
+        state.mode = pack.mode ?? 'balanced';
+        state.system = pack.sys ?? 'productive';
+        state.depth = pack.d ?? 55;
+        state.temp = pack.t ?? 70;
+        state.ctx = pack.c ?? 8;
+        state.out = pack.o ?? 1200;
+        state.guard = !!pack.g;
+        state.cite = !!pack.ci;
+        state.tools = !!pack.tl;
+        toast('Loaded share', 'Settings loaded from share link.');
+        syncUIFromState();
+        return true;
+      } catch(e){
+        toast('Invalid share link', 'Could not load settings.');
+        return false;
+      }
+    }
+
+    // --- Presets ---
+    const presetKey = 'gpt55_promptlab_presets_v1';
+
+    function readPresets(){
+      try{
+        const raw = localStorage.getItem(presetKey);
+        return raw ? (JSON.parse(raw) || []) : [];
+      }catch(e){ return []; }
+    }
+
+    function writePresets(list){
+      localStorage.setItem(presetKey, JSON.stringify(list.slice(0, 20)));
+    }
+
+    function savePreset(){
+      const name = prompt('Preset name (e.g., “Deep Reasoning 16k”):');
+      if(!name) return;
+      const list = readPresets();
+      const preset = {
+        id: 'p_' + Math.random().toString(16).slice(2),
+        name: name.trim().slice(0, 44),
+        at: new Date().toISOString(),
+        state: {
+          mode: els.mode.value,
+          system: els.system.value,
+          depth: Number(els.depth.value),
+          temp: Number(els.temp.value),
+          ctx: Number(els.ctx.value),
+          out: Number(els.out.value),
+          guard: switchValue(els.swGuard),
+          cite: switchValue(els.swCite),
+          tools: switchValue(els.swTools),
+        }
+      };
+      const next = [preset, ...list.filter(p => p.name !== preset.name)];
+      writePresets(next);
+      toast('Saved preset', preset.name);
+    }
+
+    function loadPreset(){
+      const list = readPresets();
+      if(list.length === 0){
+        toast('No presets', 'Save a preset first.');
+        return;
+      }
+      const lines = list.map((p,i) => `${i+1}. ${p.name}`).join('\n');
+      const sel = prompt(`Choose preset:\n${lines}\n\nEnter 1-${list.length}`);
+      const idx = Number(sel) - 1;
+      if(!Number.isFinite(idx) || idx < 0 || idx >= list.length) return;
+      const p = list[idx];
+      const s = p.state;
+      state.mode = s.mode; state.system = s.system;
+      state.depth = s.depth; state.temp = s.temp;
+      state.ctx = s.ctx; state.out = s.out;
+      state.guard = s.guard; state.cite = s.cite; state.tools = s.tools;
+      syncUIFromState();
+      saveMemory();
+      toast('Loaded preset', p.name);
+    }
+
+    // --- Event wiring ---
+    function shuffleSeed(){
+      state.seed = Math.floor(Math.random()*900000)+100000;
+      toast('New seed', String(state.seed));
+      saveMemory();
+    }
+
+    function resetAll(){
+      state = structuredClone(DEFAULT);
+      localStorage.removeItem('gpt55_promptlab_memory_v1');
+      // keep presets/pins
+      syncUIFromState();
+      els.output.textContent = '';
+      els.trace.textContent = '';
+      renderRisks(evaluateRisk(''));
+      updateKPIs({
+        tokens: estimateTokens('', state.out),
+        latencyMs: estimateLatency(state.depth, state.ctx, state.tools),
+        risk: evaluateRisk(''),
+        quality: 0
+      });
+      toast('Reset', 'Settings reset (presets kept).');
+    }
+
+    // Live update labels
+    ['input','change'].forEach(evt => {
+      els.task.addEventListener(evt, () => {
+        state.task = els.task.value;
+        updateDerivedLabels();
+      });
+    });
+
+    ['input','change'].forEach(evt => {
+      [els.mode, els.system, els.depth, els.temp, els.ctx, els.out].forEach(el => {
+        el.addEventListener(evt, () => {
+          state.mode = els.mode.value;
+          state.system = els.system.value;
+          state.depth = Number(els.depth.value);
+          state.temp = Number(els.temp.value);
+          state.ctx = Number(els.ctx.value);
+          state.out = Number(els.out.value);
+          updateDerivedLabels();
+          saveMemory();
+        });
+      });
+    });
+
+    // Switch toggles
+    function bindSwitch(sw, key){
+      const toggle = () => {
+        const next = !switchValue(sw);
+        setSwitch(sw, next);
+        state[key] = next;
+        if(key === 'memory'){
+          if(next) saveMemory();
+          else localStorage.removeItem('gpt55_promptlab_memory_v1');
+        } else {
+          saveMemory();
+        }
+      };
+      sw.addEventListener('click', toggle);
+      sw.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter' || e.key === ' '){
+          e.preventDefault();
+          toggle();
+        }
+      });
+    }
+
+    bindSwitch(els.swGuard, 'guard');
+    bindSwitch(els.swCite, 'cite');
+    bindSwitch(els.swTools, 'tools');
+    bindSwitch(els.swMem, 'memory');
+
+    els.runBtn.addEventListener('click', runSimulation);
+    els.seedBtn.addEventListener('click', shuffleSeed);
+    els.saveBtn.addEventListener('click', savePreset);
+    els.loadBtn.addEventListener('click', loadPreset);
+    els.resetBtn.addEventListener('click', resetAll);
+
+    els.copyBtn.addEventListener('click', async () => {
+      const txt = els.output.textContent || '';
+      if(!txt){ toast('Nothing to copy', 'Run a simulation first.'); return; }
+      await navigator.clipboard.writeText(txt);
+      toast('Copied', 'Output copied to clipboard.');
+    });
+
+    els.pinBtn.addEventListener('click', pinRun);
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+        e.preventDefault();
+        runSimulation();
+      }
+      if((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'k')){
+        e.preventDefault();
+        els.task.value = '';
+        state.task = '';
+        updateDerivedLabels();
+        toast('Cleared', 'Prompt cleared.');
+      }
+      if(e.key === 'Escape'){
+        closeModal();
+      }
+    });
+
+    // Initial load
+    loadMemory();
+    loadPins();
+    syncUIFromState();
+
+    renderRisks(evaluateRisk(state.task));
+    updateKPIs({
+      tokens: estimateTokens(buildPromptText(), state.out),
+      latencyMs: estimateLatency(state.depth, state.ctx, state.tools),
+      risk: evaluateRisk(state.task),
+      quality: estimateQuality(state.task, state.mode, state.depth, state.temp)
+    });
+
+    // Load share state from URL hash (takes precedence)
+    applyShareFromUrl();
+
+  </script>
+</body>
+</html>
